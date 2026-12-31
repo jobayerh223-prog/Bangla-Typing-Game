@@ -65,6 +65,19 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .stats{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:12px 0 4px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;white-space:nowrap;list-style:none}
 .stats b{font-size:1.05rem}
 .stats .unit{color:var(--muted);font-size:.75rem}
+.stats svg.ic{width:1.3em;height:1.3em;vertical-align:-.28em;overflow:visible}
+.ic-trophy{color:#b07d00} .ic-sun{color:#d26a00} .ic-week{color:var(--primary)} .ic-month{color:var(--ok)}
+:root[data-theme="dark"] :is(.ic-trophy,.ic-sun){color:var(--matra)}
+.ic-trophy{transform-origin:50% 100%;animation:swing 3s var(--ease) infinite}
+.ic-sun .rays{transform-origin:12px 12px;animation:spin 8s linear infinite}
+.ic-week .tick{stroke-dasharray:1;animation:tick 3s var(--ease) infinite}
+.ic-month .day{animation:blink 2.4s ease-in-out infinite}
+.ic-month .day:nth-of-type(3){animation-delay:.3s}
+.ic-month .day:nth-of-type(4){animation-delay:.6s}
+@keyframes swing{0%,60%,100%{transform:none}68%{transform:rotate(-14deg)}76%{transform:rotate(11deg)}84%{transform:rotate(-6deg)}92%{transform:rotate(2deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tick{0%{stroke-dashoffset:1}30%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes blink{0%,100%{opacity:.25}40%{opacity:1}}
 .tip{color:var(--muted);font-size:.9375rem;max-width:65ch;margin:8px 0 32px}
 
 .chapters{border-top:1px solid var(--line)}
@@ -151,6 +164,7 @@ footer{margin-top:24px;color:var(--muted);font-size:.9375rem;display:flex;gap:16
   .stats b{font-size:.75rem}
 }
 @media (prefers-reduced-motion:reduce){
+  .stats svg.ic,.stats svg.ic *{animation:none!important}
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}
 }
 </style>
@@ -519,6 +533,14 @@ footer{margin-top:24px;color:var(--muted);font-size:.9375rem;display:flex;gap:16
     sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19',
     moon:'M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z'
   };
+  const CAL = '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>';
+  const STAT_ICONS = {
+    trophy:'<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path class="rays" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    week:CAL+'<path class="tick" pathLength="1" d="M8.500 15l2.500 2.500 4.500-5"/>',
+    month:CAL+'<path class="day" d="M8 15h.01"/><path class="day" d="M12 15h.01"/><path class="day" d="M16 15h.01"/>'
+  };
+  function statIcon(k){ return '<svg class="ic ic-'+k+'" viewBox="0 0 24 24" aria-hidden="true">'+STAT_ICONS[k]+'</svg>'; }
   function themeButton(){
     const dark = document.documentElement.dataset.theme === 'dark';
     return '<button class="btn icon" data-act="theme" aria-label="'+(dark?'আলো থিম চালু করুন':'অন্ধকার থিম চালু করুন')+'">'+icon(dark?ICONS.sun:ICONS.moon)+'</button>';
@@ -646,13 +668,13 @@ footer{margin-top:24px;color:var(--muted);font-size:.9375rem;display:flex;gap:16
       '<div><p class="where">ধাপ '+bn(progress.unlocked)+', '+next.chapter+'</p><h2>'+next.title.replace(/\d+/g, m=>bn(m))+'</h2></div>'+
       '<button class="btn primary big" data-act="play" data-level="'+progress.unlocked+'">'+(completed ? 'চালিয়ে যান' : 'শুরু করুন')+'</button></section>';
 
-    const stat = (emoji, name, value, detail)=>'<li title="'+detail+'" aria-label="'+detail+'">'+emoji+' '+name+' <b>'+value+'</b></li>';
-    const period = (emoji, name, s)=>stat(emoji, name, bn(s.avgWpm), name+': গড় '+bn(s.avgWpm)+' WPM, '+bn(s.completed)+' ধাপ');
+    const stat = (kind, name, value, detail)=>'<li title="'+detail+'" aria-label="'+detail+'">'+statIcon(kind)+' '+name+' <b>'+value+'</b></li>';
+    const period = (kind, name, s)=>stat(kind, name, bn(s.avgWpm), name+': গড় '+bn(s.avgWpm)+' WPM, '+bn(s.completed)+' ধাপ');
     html += '<ul class="stats">'+
-      stat('🏆', '', bn(completed)+'/'+bn(TOTAL_LEVELS), 'মোট '+bn(completed)+' ধাপ, গড় '+bn(avgWpm)+' WPM')+
-      period('☀️', 'আজ', getPeriodStats(progress.daily, dateKey(now)))+
-      period('📅', 'সপ্তাহ', getPeriodStats(progress.weekly, weekKey(now)))+
-      period('🗓️', 'মাস', getPeriodStats(progress.monthly, monthKey(now)))+
+      stat('trophy', '', bn(completed)+'/'+bn(TOTAL_LEVELS), 'মোট '+bn(completed)+' ধাপ, গড় '+bn(avgWpm)+' WPM')+
+      period('sun', 'আজ', getPeriodStats(progress.daily, dateKey(now)))+
+      period('week', 'সপ্তাহ', getPeriodStats(progress.weekly, weekKey(now)))+
+      period('month', 'মাস', getPeriodStats(progress.monthly, monthKey(now)))+
       '<li class="unit" aria-hidden="true">WPM</li></ul>';
     html += '<p class="tip">টাইপ করতে Avro Phonetic বা অন্য কোনো ইউনিকোড বাংলা কীবোর্ড ব্যবহার করুন।</p>';
 
